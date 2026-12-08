@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Maxfuza's shop</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    body[data-theme="rose"] {
+      --bg: #fff1f2;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #e11d48;
+      --success: #059669;
+      --danger: #dc2626;
+      --border: #fecdd3;
+    }
+
+    body[data-theme="mint"] {
+      --bg: #ecfdf5;
+      --card: #ffffff;
+      --text: #064e3b;
+      --muted: #4b7c6e;
+      --primary: #0d9488;
+      --success: #15803d;
+      --danger: #dc2626;
+      --border: #a7f3d0;
+    }
+
+    body[data-theme="warm"] {
+      --bg: #fefce8;
+      --card: #ffffff;
+      --text: #292524;
+      --muted: #78716c;
+      --primary: #d97706;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: #fde68a;
+    }
+
+    body[data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.25s, color 0.25s;
+      padding: 16px;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 { margin: 0; font-size: 26px; }
+    .status { font-size: 12px; color: var(--muted); }
+
+    .theme-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .theme-btn.active { border-color: var(--primary); font-weight: 700; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .stat-title { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .stat-sum { font-size: 20px; font-weight: 800; color: var(--success); }
+    .stat-count { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input, button {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    button { cursor: pointer; font-weight: 600; border: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-sell { background: var(--success); color: #fff; padding: 8px 12px; font-size: 13px; }
+    .btn-edit { background: #eab308; color: #111827; padding: 8px 12px; font-size: 13px; }
+    .btn-del { background: var(--danger); color: #fff; padding: 8px 12px; font-size: 13px; }
+    .btn-cancel { background: #64748b; color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .prod-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .prod-img {
+      width: 100%;
+      height: 170px;
+      object-fit: cover;
+      background: rgba(148, 163, 184, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .prod-body { padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .prod-name { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+    .prod-price { font-size: 15px; font-weight: 700; color: var(--primary); }
+    .prod-stock { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .prod-stock.low { color: var(--danger); font-weight: 700; }
+
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Maxfuza's shop</h1>
+        <div class="status" id="syncStatus">Bulutga ulanmoqda...</div>
+      </div>
+      <div class="theme-bar">
+        <span class="status">Fon:</span>
+        <button class="theme-btn" data-t="default" onclick="setTheme('default')">Oq-ko‘k</button>
+        <button class="theme-btn" data-t="rose" onclick="setTheme('rose')">Pushti</button>
+        <button class="theme-btn" data-t="mint" onclick="setTheme('mint')">Yalpiz</button>
+        <button class="theme-btn" data-t="warm" onclick="setTheme('warm')">Sariq</button>
+        <button class="theme-btn" data-t="dark" onclick="setTheme('dark')">Tungi</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="card">
+        <div class="stat-title">1 kunlik savdo (Bugun)</div>
+        <div class="stat-sum" id="sumDay">0 so‘m</div>
+        <div class="stat-count" id="cntDay">0 dona sotildi</div>
+      </div>
+      <div class="card">
+        <div class="stat-title">1 haftalik savdo (7 kun)</div>
+        <div class="stat-sum" id="sumWeek">0 so‘m</div>
+        <div class="stat-count" id="cntWeek">0 dona sotildi</div>
+      </div>
+      <div class="card">
+        <div class="stat-title">1 oylik savdo (30 kun)</div>
+        <div class="stat-sum" id="sumMonth">0 so‘m</div>
+        <div class="stat-count" id="cntMonth">0 dona sotildi</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 id="formTitle" style="margin:0;">Yangi tovar qo‘shish</h3>
+      <div class="form-grid">
+        <input id="pName" type="text" placeholder="Tovar nomi" />
+        <input id="pPrice" type="number" placeholder="Narxi (so‘m)" min="0" />
+        <input id="pQty" type="number" placeholder="Nechta bor (dona)" min="0" />
+        <input id="pImg" type="file" accept="image/*" />
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" id="saveBtn" onclick="saveProduct()">Saqlash</button>
+        <button class="btn-cancel" id="cancelBtn" style="display:none;" onclick="resetForm()">Bekor qilish</button>
+      </div>
+    </section>
+
+    <section class="products" id="productList"></section>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB9GFWK0joyVgMw2kseI5HWmpHg-O0BLnA",
+      authDomain: "mahfuza-s-shop.firebaseapp.com",
+      projectId: "mahfuza-s-shop",
+      storageBucket: "mahfuza-s-shop.firebasestorage.app",
+      messagingSenderId: "55418268685",
+      appId: "1:55418268685:web:9c0e84b00d82eed892f944"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const productsCol = db.collection("maxfuza_products");
+    const salesCol = db.collection("maxfuza_sales");
+    const settingsDoc = db.collection("maxfuza_settings").doc("app");
+
+    let products = [];
+    let sales = [];
+    let editingId = null;
+    let currentImageData = "";
+
+    function applyTheme(t) {
+      const theme = t || "default";
+      document.body.setAttribute("data-theme", theme);
+      localStorage.setItem("maxfuza_theme", theme);
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.t === theme);
+      });
+    }
+
+    function setTheme(t) {
+      applyTheme(t);
+      settingsDoc.set({ theme: t }, { merge: true }).catch(() => {});
+    }
+
+    applyTheme(localStorage.getItem("maxfuza_theme") || "default");
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSize = 420;
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > maxSize) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else if (h >= w && h > maxSize) {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("pImg").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      currentImageData = await compressImage(file);
+    });
+
+    async function saveProduct() {
+      const name = document.getElementById("pName").value.trim();
+      const price = Number(document.getElementById("pPrice").value);
+      const qty = Number(document.getElementById("pQty").value);
+
+      if (!name || price < 0 || qty < 0) {
+        alert("Tovar nomi, narxi va sonini to‘g‘ri kiriting.");
+        return;
+      }
+
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.textContent = "Saqlanmoqda...";
+
+      try {
+        const payload = {
+          name,
+          price,
+          qty,
+          image: currentImageData || "",
+          updatedAt: Date.now()
+        };
+
+        if (editingId) {
+          await productsCol.doc(editingId).update(payload);
+        } else {
+          payload.createdAt = Date.now();
+          await productsCol.add(payload);
+        }
+        resetForm();
+      } catch (err) {
+        alert("Saqlashda xatolik: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = editingId ? "Yangilash" : "Saqlash";
+      }
+    }
+
+    function editProduct(id) {
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      editingId = id;
+      currentImageData = item.image || "";
+      document.getElementById("pName").value = item.name;
+      document.getElementById("pPrice").value = item.price;
+      document.getElementById("pQty").value = item.qty;
+      document.getElementById("pImg").value = "";
+      document.getElementById("formTitle").textContent = "Tovarni tahrirlash";
+      document.getElementById("saveBtn").textContent = "Yangilash";
+      document.getElementById("cancelBtn").style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetForm() {
+      editingId = null;
+      currentImageData = "";
+      document.getElementById("pName").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pQty").value = "";
+      document.getElementById("pImg").value = "";
+      document.getElementById("formTitle").textContent = "Yangi tovar qo‘shish";
+      document.getElementById("saveBtn").textContent = "Saqlash";
+      document.getElementById("cancelBtn").style.display = "none";
+    }
+
+    async function sellProduct(id) {
+      const item = products.find(p => p.id === id);
+      if (!item || item.qty <= 0) return;
+
+      await productsCol.doc(id).update({ qty: item.qty - 1 });
+      await salesCol.add({
+        productId: id,
+        name: item.name,
+        price: item.price,
+        qty: 1,
+        timestamp: Date.now()
+      });
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm("Bu tovarni o‘chirmoqchimisiz?")) return;
+      await productsCol.doc(id).delete();
+    }
+
+    function renderProducts() {
+      const list = document.getElementById("productList");
+      if (products.length === 0) {
+        list.innerHTML = `<div class="card">Hozircha tovarlar yo‘q. Yuqoridan yangi tovar qo‘shing.</div>`;
+        return;
+      }
+
+      list.innerHTML = products.map(p => `
+        <div class="prod-card">
+          ${p.image
+            ? `<img class="prod-img" src="${p.image}" alt="${p.name}" />`
+            : `<div class="prod-img">Rasm yo‘q</div>`}
+          <div class="prod-body">
+            <div>
+              <h3 class="prod-name">${p.name}</h3>
+              <div class="prod-price">${Number(p.price).toLocaleString("uz-UZ")} so‘m</div>
+              <div class="prod-stock ${p.qty <= 3 ? "low" : ""}">
+                Qoldiq: ${p.qty} dona ${p.qty === 0 ? "(Tugagan)" : ""}
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn-sell" onclick="sellProduct('${p.id}')" ${p.qty <= 0 ? "disabled" : ""}>Sotildi (-1)</button>
+              <button class="btn-edit" onclick="editProduct('${p.id}')">Tahrirlash</button>
+              <button class="btn-del" onclick="deleteProduct('${p.id}')">O‘chirish</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderStats() {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+      let dSum = 0, dCnt = 0;
+      let wSum = 0, wCnt = 0;
+      let mSum = 0, mCnt = 0;
+
+      sales.forEach(s => {
+        const ts = s.timestamp || 0;
+        const amount = Number(s.price || 0) * Number(s.qty || 1);
+        const count = Number(s.qty || 1);
+
+        if (ts >= startOfToday) { dSum += amount; dCnt += count; }
+        if (ts >= sevenDaysAgo) { wSum += amount; wCnt += count; }
+        if (ts >= thirtyDaysAgo) { mSum += amount; mCnt += count; }
+      });
+
+      document.getElementById("sumDay").textContent = dSum.toLocaleString("uz-UZ") + " so‘m";
+      document.getElementById("cntDay").textContent = dCnt + " dona sotildi";
+
+      document.getElementById("sumWeek").textContent = wSum.toLocaleString("uz-UZ") + " so‘m";
+      document.getElementById("cntWeek").textContent = wCnt + " dona sotildi";
+
+      document.getElementById("sumMonth").textContent = mSum.toLocaleString("uz-UZ") + " so‘m";
+      document.getElementById("cntMonth").textContent = mCnt + " dona sotildi";
+    }
+
+    productsCol.orderBy("createdAt", "desc").onSnapshot(snap => {
+      products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById("syncStatus").textContent = "Bulut bilan ulangan (ma’lumotlar saqlanadi)";
+      renderProducts();
+    }, err => {
+      document.getElementById("syncStatus").textContent = "Xatolik: " + err.message;
+    });
+
+    salesCol.onSnapshot(snap => {
+      sales = snap.docs.map(d => d.data());
+      renderStats();
+    });
+
+    settingsDoc.onSnapshot(doc => {
+      if (doc.exists && doc.data().theme) {
+        applyTheme(doc.data().theme);
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
